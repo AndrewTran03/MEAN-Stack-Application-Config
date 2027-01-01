@@ -1,13 +1,10 @@
 import express from "express";
 
+import { createExample, getExample } from "../controllers/example.controller.js";
+
 const router = express.Router();
 
-router.get("/api/example", (_, res) => {
-  return res.status(200).send({ data: "Example GET request at /api/example\r\n" });
-});
-
-router.post("/api/example", (_, res) => {
-  return res.status(201).send({ data: "NEW example created!\r\n" });
-});
+router.get("/api/example", getExample);
+router.post("/api/example", createExample);
 
 export { router as exampleRouter };

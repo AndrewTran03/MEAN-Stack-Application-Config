@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/server",
+    "module": "NodeNext",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "./env.d.ts", "config/**/*", "assets/types.ts"],
+  "exclude": ["tests/**/*.ts", "src/**/*.spec.ts", "src/**/*.test.ts"]
+}

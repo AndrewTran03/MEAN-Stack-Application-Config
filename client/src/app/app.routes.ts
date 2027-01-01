@@ -1,12 +1,18 @@
 import { Routes } from "@angular/router";
 
-import { HeaderComponent } from "./header/header.component";
-import { FooterComponent } from "./footer/footer.component";
-
 export const routes: Routes = [
-  { path: "", component: HeaderComponent },
+  {
+    path: "",
+    loadComponent: () =>
+      import("./components/header/header.component").then(
+        (m) => m.HeaderComponent
+      )
+  },
   {
     path: "footer",
-    component: FooterComponent
+    loadComponent: () =>
+      import("./components/footer/footer.component").then(
+        (m) => m.FooterComponent
+      )
   }
 ];

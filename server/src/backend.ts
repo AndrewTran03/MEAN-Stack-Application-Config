@@ -1,98 +1,107 @@
-/* eslint-disable import/first */
-/* eslint-disable no-console */
-import dotenv from "dotenv";
-import path from "path";
-
-// Checking for a valid 'NODE_ENV' variable configuration
-let ENV_FILE_PATH = "";
-if (process.env["NODE_ENV"] === "development") {
-  ENV_FILE_PATH = ".env.development";
-} else if (process.env["NODE_ENV"] === "production" || process.env["NODE_ENV"] === "staging") {
-  ENV_FILE_PATH = `../../.env.${process.env["NODE_ENV"]}`;
-} else {
-  console.error('Invalid configuration for the "NODE_ENV" variable:');
-  console.error(process.env["NODE_ENV"]);
-  process.exit(1);
-}
-dotenv.config({
-  debug: true,
-  encoding: "utf8",
-  override: true,
-  path: path.resolve(process.cwd(), ENV_FILE_PATH)
-});
-
 import "reflect-metadata";
+import "./env-resolution.js";
 
-import bodyParser from "body-parser";
+import http from "node:http";
+
 import config from "config";
 import cors from "cors";
-import express, { NextFunction } from "express";
-import http from "http";
-// import { Db } from "mongodb";
+import express from "express";
 import { Server } from "socket.io";
-import { DataSource } from "typeorm";
+import type { DataSource } from "typeorm";
 
-import router from "./routes/index";
-import log from "./utils/logger";
-// import { ensureConnectionToMongoDatabase } from "./utils/mongodb_connection";
-import { shutdownConnection, startConnection } from "./utils/mysql_typeorm_connection";
-// import { ensureConnectionToSQLDatabase } from "./utils/sqlite_connection";
+import { closeDBConnection, startDBConnection } from "./database/typeorm-connection-helper.js";
+import router from "./routes/index.js";
+import { LogField, LOGGER } from "./shared/logging/index.js";
 
-// Link: https://medium.com/swlh/typescript-with-mongoose-and-node-express-24073d51d2eed
-const app = express();
-app.use(bodyParser.json());
-app.use(express.urlencoded({ extended: false }));
-app.use(cors({ credentials: true }));
-app.use(router);
-app.use((_, res, next: NextFunction) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Request-Method", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-  next();
-});
+type ShutdownDeps = {
+  httpServer: http.Server;
+  dbConnection: DataSource;
+};
 
-// const frontendClientPort = config.get<number>("frontendClientPort");
-const frontendClientUrl = config.get<string>("frontendClientUrl");
+let isShuttingDown = false;
 
-// Socket.io Setup (Server):
-const server = http.createServer(app);
-const ioSocket = new Server(server, {
-  cors: {
-    origin: [frontendClientUrl],
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]
-  }
-});
-
-// Tracks incoming connections to SocketIO server connection
-ioSocket.on("connection", (socket) => {
-  log.debug(`User sucessfully connected to Socket.io!\nSERVER-SIDE #ID: ${socket.id}`);
-
-  socket.conn.on("close", (reason) => {
-    log.debug(`A user disconnected. REASON: ${reason}`);
+function closeHttpServer(server: http.Server): Promise<void> {
+  return new Promise((resolve) => {
+    server.close(() => {
+      resolve();
+    });
   });
-});
+}
 
-const backendServerPort = config.get<number>("backendServerPort");
-log.info(typeof backendServerPort);
-log.info(`Backend Server Port: ${backendServerPort}`);
-const backendServerUrl = config.get<string>("backendServerUrl");
+async function gracefulShutdown(reason: string, deps: ShutdownDeps): Promise<void> {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
 
-// let mongoDbRef: Db;
-let mysqlConnection: DataSource;
-server.listen(backendServerPort, async () => {
-  log.debug(`App started on ${backendServerUrl}`);
-  // await ensureConnectionToMongoDatabase();
-  // await ensureConnectionToMongoDatabase().then((dbRef) => {
-  //     console.assert(!dbRef);
-  //     mongoDbRef = dbRef;
-  // });
-  // await ensureConnectionToSQLDatabase();
-  mysqlConnection = await startConnection();
-});
+  LOGGER.info(`Received ${reason}. Shutting down gracefully...`);
+  await closeHttpServer(deps.httpServer);
+  await closeDBConnection(deps.dbConnection);
+  process.exit(0);
+}
 
-process.on("SIGINT", () => shutdownConnection(mysqlConnection));
-process.on("SIGTERM", () => shutdownConnection(mysqlConnection));
+function handleSignalFromOS(signal: string, deps: ShutdownDeps) {
+  gracefulShutdown(signal, deps).catch((err: unknown) => {
+    LOGGER.error(
+      `Error during ${signal} shutdown`,
+      LogField.error(err instanceof Error ? err : new Error(String(err)))
+    );
+    process.exit(1);
+  });
+}
 
-// export { mongoDbRef };
-export { mysqlConnection };
+async function main() {
+  const dbConnection = await startDBConnection();
+
+  const frontendClientUrl = config.get<string>("frontendClientUrl");
+  const corsOptions: cors.CorsOptions = {
+    origin: [frontendClientUrl],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],
+    credentials: true
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
+  app.use(cors(corsOptions));
+  app.use(router);
+
+  // Socket.io Setup (Server):
+  const httpServer = http.createServer(app);
+  const ioSocket = new Server(httpServer, {
+    cors: {
+      origin: [frontendClientUrl],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]
+    }
+  });
+
+  // Tracks incoming connections to Socket.IO server
+  ioSocket.on("connection", (socket) => {
+    LOGGER.debug("User connected to Socket.io", LogField.string("socketId", socket.id));
+
+    socket.conn.on("close", (reason) => {
+      LOGGER.debug("Socket.io user disconnected", LogField.string("reason", reason));
+    });
+  });
+
+  const backendServerPort = config.get<number>("backendServerPort");
+  const backendServerUrl = config.get<string>("backendServerUrl");
+
+  httpServer.listen(backendServerPort, () => {
+    LOGGER.info("Server started", LogField.string("url", backendServerUrl), LogField.int("port", backendServerPort));
+  });
+
+  const shutdownDeps: ShutdownDeps = {
+    httpServer,
+    dbConnection
+  };
+
+  process.on("SIGINT", () => handleSignalFromOS("SIGINT", shutdownDeps));
+  process.on("SIGTERM", () => handleSignalFromOS("SIGTERM", shutdownDeps));
+  shutdownDeps.httpServer.on("error", (err: Error) => {
+    LOGGER.error("HTTP server error", LogField.error(err));
+    handleSignalFromOS("HTTP_SERVER_ERROR", shutdownDeps);
+  });
+}
+
+await main();

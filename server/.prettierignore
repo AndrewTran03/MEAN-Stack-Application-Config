@@ -1,1 +1,7 @@
-node_modules/
+# Add files here to ignore them from Prettier formatting
+/node_modules
+/dist
+/tests/coverage
+/logs
+/package.json
+/package-lock.json

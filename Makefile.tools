@@ -1,0 +1,7 @@
+.bin/gitversion: GV_VERSION := v1.1.31
+.bin/gitversion: GV_PLATFORM := $(shell uname | tr '[:upper:]' '[:lower:]')
+.bin/gitversion: GV_ARCH := $(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
+.bin/gitversion:
+	@mkdir -p .bin/
+	@curl -sSL -o .bin/gitversion https://github.com/screwdriver-cd/gitversion/releases/download/${GV_VERSION}/gitversion_${GV_PLATFORM}_${GV_ARCH}
+	@chmod +x .bin/gitversion

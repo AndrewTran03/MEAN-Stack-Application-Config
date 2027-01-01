@@ -1,7 +1,7 @@
 import { APIErrorResponse } from "./types";
 
 export class APIRequestError extends Error {
-  private additonalInfo: APIErrorResponse;
+  private readonly additonalInfo: APIErrorResponse;
   constructor(message: string, info: APIErrorResponse) {
     super(message);
     this.additonalInfo = info;

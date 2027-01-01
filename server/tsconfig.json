@@ -1,27 +1,47 @@
 {
   "compilerOptions": {
-    "strict": true,
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
     "module": "NodeNext",
     "target": "ESNext",
     "moduleResolution": "NodeNext",
     "lib": ["ESNext"],
-    "outDir": "dist",
-    "isolatedModules": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "paths": {},
+    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "sourceMap": true,
-    "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "types": ["node", "jest"]
+    "noImplicitReturns": false,
+    "alwaysStrict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitAny": true,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noImplicitThis": true,
+    "noUnusedParameters": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "useUnknownInCatchVariables": true,
+    "pretty": true
   },
-  "include": ["src/**/*.ts", "./env.d.ts", "config/**/*.ts", "tests/**/*.ts", "src/backend.ts"],
-  "exclude": ["node_modules"],
-  "ts-node": {
-    "experimentalSpecifierResolution": "node",
-    "transpileOnly": true
-  }
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ],
+  "exclude": ["node_modules", "tmp"]
 }

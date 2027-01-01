@@ -1,32 +1,37 @@
 import { Alien } from "./types";
 
+type RawAlienEntry = {
+  name: string;
+  tech: string;
+  age: number;
+  sub: boolean;
+  _id: string;
+  __v: number;
+  createdDate: string;
+  updatedDate: string;
+};
+
 export class FrontendParser {
-  static parseAlienEntries(alienTableData: any[]): Alien[] {
+  public static parseAlienEntries(alienTableData: unknown[]): Alien[] {
     const alienEntries: Alien[] = [];
 
-    alienTableData.forEach((data: any) => {
-      const name = data.name as string;
-      const tech = data.tech as string;
-      const age = data.age as number;
-      const sub = data.sub as boolean;
-      const mongo_db_id = data._id as string;
-      const mongo_v = data.__v as number;
-      const mongo_createdDate = data.createdDate as string;
-      const mongo_updatedDate = data.updatedDate as string;
-
+    for (const rawData of alienTableData) {
+      const data = rawData as RawAlienEntry;
       const currAlien: Alien = {
-        name: name,
-        tech: tech,
-        age: age,
-        sub: sub,
-        _id: mongo_db_id,
-        __v: mongo_v,
-        createdDate: mongo_createdDate,
-        updatedDate: mongo_updatedDate
+        name: data.name,
+        tech: data.tech,
+        age: data.age,
+        sub: data.sub,
+        /* eslint-disable no-underscore-dangle -- MongoDB document metadata fields */
+        _id: data._id,
+        __v: data.__v,
+        /* eslint-enable no-underscore-dangle */
+        createdDate: data.createdDate,
+        updatedDate: data.updatedDate
       };
 
       alienEntries.push(currAlien);
-    });
+    }
 
     return alienEntries;
   }

@@ -1,10 +1,10 @@
 import express from "express";
 
-import { alienRouter } from "./alien.ts";
-import { userRouter } from "./authentication.ts";
-import { exampleRouter } from "./example.ts";
-import { humanRouter } from "./human.ts";
-import { UserRouter } from "./user.ts";
+import { alienRouter } from "./alien.js";
+import { userRouter } from "./authentication.js";
+import { exampleRouter } from "./example.js";
+import { humanRouter } from "./human.js";
+import { UserRouter } from "./user.js";
 
 const router = express.Router();
 
