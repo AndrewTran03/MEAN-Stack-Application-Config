@@ -22,6 +22,7 @@ Both apps are formatted, linted, built, tested, and version-promoted independent
 | `DEVELOPMENT.md` | Human-friendly developer setup, workflow, and contribution guide                             |
 | `Makefile`       | Root orchestration (`init`, `fmt`, `fmt-check`, `lint`, `build`, `test`, `*-promote`, `clean`) |
 | `Makefile.tools` | Root tool installation (`.bin/gitversion` for per-app SemVer promotion)                      |
+| `.github/workflows/ci.yml` | GitHub Actions CI & release pipeline (`fmt-check`, `lint`, `test`, `build`, `promote`) |
 | `README.md`      | Repository summary                                                                           |
 | `client/`        | Angular 21 frontend application (`client/AGENTS.md` for FE rules)                            |
 | `server/`        | Node.js v26 ESM backend API (`server/AGENTS.md` for BE rules)                                |

@@ -1,0 +1,333 @@
+name: CI & Release Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26"
+
+jobs:
+  # ============================================================
+  # Stage 1: code-style & tests
+  # ============================================================
+  client-fmt-check:
+    name: Code Style — Client Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Initialize client
+        run: make client-init
+
+      - name: Check client formatting
+        run: make client-fmt-check
+
+  server-fmt-check:
+    name: Code Style — Server Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Initialize server
+        run: make server-init
+
+      - name: Check server formatting
+        run: make server-fmt-check
+
+  client-lint-check:
+    name: Code Style — Client Lint Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Initialize client
+        run: make client-init
+
+      - name: Lint client
+        run: make client-lint
+
+  server-lint-check:
+    name: Code Style — Server Lint Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Initialize server
+        run: make server-init
+
+      - name: Lint server
+        run: make server-lint
+
+  client-test-check:
+    name: Tests — Client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Initialize client
+        run: make client-init
+
+      - name: Test client
+        run: make client-test
+
+  server-test-check:
+    name: Tests — Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Initialize server
+        run: make server-init
+
+      - name: Test server
+        run: make server-test
+
+  # ============================================================
+  # Stage 2: build
+  # ============================================================
+  client-build:
+    name: Build — Client
+    needs:
+      [
+        client-fmt-check,
+        server-fmt-check,
+        client-lint-check,
+        server-lint-check,
+        client-test-check,
+        server-test-check
+      ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Initialize client
+        run: make client-init
+
+      - name: Build client
+        run: make client-build
+
+  server-build:
+    name: Build — Server
+    needs:
+      [
+        client-fmt-check,
+        server-fmt-check,
+        client-lint-check,
+        server-lint-check,
+        client-test-check,
+        server-test-check
+      ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Initialize server
+        run: make server-init
+
+      - name: Build server
+        run: make server-build
+
+  # ============================================================
+  # Stage 3: promote (Post-Merge on main only)
+  # ============================================================
+  detect-changes:
+    name: Promote — Detect Changed Apps
+    needs: [client-build, server-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      client: ${{ steps.filter.outputs.client }}
+      server: ${{ steps.filter.outputs.server }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files
+        id: filter
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+            CHANGED=$(git diff-tree --no-commit-id --name-only -r HEAD)
+          else
+            CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          CLIENT_PATTERNS=(
+            "client/tsconfig*.json"
+            "client/angular.json"
+            "client/package.json"
+            "client/package-lock.json"
+            "client/tailwind.config.js"
+            "client/.postcssrc.json"
+            "client/.prettier*"
+            "client/eslint.config.mjs"
+            "client/src/*"
+          )
+
+          SERVER_PATTERNS=(
+            "server/tsconfig*.json"
+            "server/package.json"
+            "server/package-lock.json"
+            "server/config/*"
+            "server/src/*"
+            "server/tests/*"
+            "server/assets/*"
+            "server/eslint.config.js"
+            "server/.prettier*"
+            "server/jest.config.js"
+            "server/env.d.ts"
+            "server/.env.sample"
+          )
+
+          CLIENT_CHANGED="false"
+          SERVER_CHANGED="false"
+
+          while IFS= read -r file; do
+            for pattern in "${CLIENT_PATTERNS[@]}"; do
+              if [[ "$file" == $pattern ]]; then
+                CLIENT_CHANGED="true"
+                break
+              fi
+            done
+            for pattern in "${SERVER_PATTERNS[@]}"; do
+              if [[ "$file" == $pattern ]]; then
+                SERVER_CHANGED="true"
+                break
+              fi
+            done
+          done <<< "$CHANGED"
+
+          echo "client=$CLIENT_CHANGED" >> "$GITHUB_OUTPUT"
+          echo "server=$SERVER_CHANGED" >> "$GITHUB_OUTPUT"
+          echo "Detected changes -> client=$CLIENT_CHANGED, server=$SERVER_CHANGED"
+
+  client-promote:
+    name: Promote — Client Release
+    needs: [detect-changes]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-changes.outputs.client == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository (full history & tags)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install client tools
+        run: make client-tools
+
+      - name: Bump client version tag and create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          make client-promote
+          TAG=$(.bin/gitversion --prefix client-v show)
+          echo "Publishing tag: $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --title "$TAG" --generate-notes
+
+  server-promote:
+    name: Promote — Server Release
+    needs: [detect-changes, client-promote]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-changes.outputs.server == 'true' && (needs.client-promote.result == 'success' || needs.client-promote.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository (full history & tags)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install server tools
+        run: make server-tools
+
+      - name: Bump server version tag and create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          make server-promote
+          TAG=$(.bin/gitversion --prefix server-v show)
+          echo "Publishing tag: $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --title "$TAG" --generate-notes
