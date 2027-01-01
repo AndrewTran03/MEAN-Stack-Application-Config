@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "commitMessagePrefix": "[MEAN-0000] (Renovate-Bot) ",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "America/New_York",
+  "minimumReleaseAge": "3 days",
+  "labels": [
+    "dependency-update"
+  ],
+  "packageRules": [
+    {
+      "matchFileNames": ["client/**"],
+      "addLabels": ["client"]
+    },
+    {
+      "matchFileNames": ["server/**"],
+      "addLabels": ["server"]
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
+    },
+    {
+      "matchFileNames": ["client/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "All client non-major dependencies",
+      "groupSlug": "client-minor-patch",
+      "schedule": [
+        "before 4am on the first day of the month"
+      ]
+    },
+    {
+      "matchFileNames": ["server/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "All server non-major dependencies",
+      "groupSlug": "server-minor-patch",
+      "schedule": [
+        "before 4am on the first day of the month"
+      ]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions",
+      "groupSlug": "github-actions",
+      "schedule": [
+        "before 4am on the first day of the month"
+      ]
+    }
+  ],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 10
+}
