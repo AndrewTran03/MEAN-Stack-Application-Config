@@ -16,7 +16,7 @@ const UserAuthSchema = new mongoose.Schema<UserAuth>(
       type: String,
       required: true
     },
-    user_level: {
+    userLevel: {
       type: String,
       required: true,
       default: "REGULAR"

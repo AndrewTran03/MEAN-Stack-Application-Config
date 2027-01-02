@@ -28,7 +28,7 @@ class AuthenticationService {
     const newUserToInsert = new UserAuthModel({
       username: fields.username,
       password: hashedPassword,
-      user_level: fields.user_level
+      userLevel: fields.userLevel
     });
 
     const userInsertResult = await newUserToInsert.save();

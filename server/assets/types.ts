@@ -20,7 +20,7 @@ type Alien = {
 type UserAuth = {
   username: string;
   password: string;
-  user_level: string;
+  userLevel: string;
 };
 
 type AuthenticationUser = Prettify<

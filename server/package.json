@@ -16,7 +16,7 @@
     "production": "NODE_ENV=production NODE_CONFIG_DIR=./dist/server/config node dist/server/src/backend.js",
     "format": "prettier --write \"**/*.{ts,js,json}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json}\"",
-    "lint": "eslint . --report-unused-disable-directives",
+    "lint": "eslint . --report-unused-disable-directives --color",
     "lint:fix": "eslint . --report-unused-disable-directives --fix",
     "test": "./tests/run-jest-tests.sh",
     "test:ci": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --verbose --coverage --color",

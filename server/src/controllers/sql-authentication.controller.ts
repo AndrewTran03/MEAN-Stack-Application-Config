@@ -23,7 +23,7 @@ export function createSqlUser(req: Request, res: Response) {
   const insertFields: UserAuth = {
     username: body.username,
     password: body.password,
-    user_level: body.user_level
+    userLevel: body.userLevel
   };
   const isInserted = sqlAuthenticationService.insertUser(insertFields);
   if (isInserted) {
@@ -58,7 +58,7 @@ export function updateSqlUser(req: Request, res: Response) {
   const updateFields: UserAuth = {
     username: body.username,
     password: body.password,
-    user_level: body.user_level
+    userLevel: body.userLevel
   };
   const isUpdated = sqlAuthenticationService.updateUser(body.id, updateFields);
   if (isUpdated) {

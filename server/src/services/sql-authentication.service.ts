@@ -6,7 +6,7 @@ class SqlAuthenticationService {
   public getUsers(): AuthenticationUser[] | null {
     const sqlDatabase = openSQLDatabase();
 
-    const getQuery = `SELECT * FROM AUTHENTICATION`;
+    const getQuery = `SELECT id, username, password, user_level AS userLevel FROM AUTHENTICATION`;
     try {
       return sqlDatabase.prepare<[], AuthenticationUser>(getQuery).all();
     } catch (err: unknown) {
@@ -22,7 +22,7 @@ class SqlAuthenticationService {
 
     const insertQuery = `INSERT INTO AUTHENTICATION (username, password, user_level) VALUES (?, ?, ?)`;
     try {
-      sqlDatabase.prepare(insertQuery).run(insertFields.username, insertFields.password, insertFields.user_level);
+      sqlDatabase.prepare(insertQuery).run(insertFields.username, insertFields.password, insertFields.userLevel);
       LOGGER.info("Successfully inserted into SQL database");
       return true;
     } catch (err: unknown) {
@@ -56,7 +56,7 @@ class SqlAuthenticationService {
     try {
       sqlDatabase
         .prepare(updateQuery)
-        .run(updateFields.username, updateFields.password, updateFields.user_level, updateUserId);
+        .run(updateFields.username, updateFields.password, updateFields.userLevel, updateUserId);
       LOGGER.info("Successfully updated SQL database", LogField.int("id", updateUserId));
       return true;
     } catch (err: unknown) {
