@@ -11,7 +11,7 @@
 
 - **Tech Stack:**
   - **`Client` (`client/`):** Angular 21 (standalone/zoneless), TypeScript (~5.9), Angular Material (M3), Tailwind CSS v4, RxJS, Pino browser logging, Zod, ESLint 9, Prettier, Vitest.
-  - **`Server` (`server/`):** Node.js v26, ESModules (`"type": "module"`), Express, TypeScript 6 (`NodeNext`), TypeORM + MySQL2, Mongoose/MongoDB, SQLite (`sqlite3`), Socket.IO, Zod, Pino, `node-config`, `tsx`, ESLint 10, Prettier, Jest ESM (`ts-jest`).
+  - **`Server` (`server/`):** Node.js v26, ESModules (`"type": "module"`), Express, TypeScript 6 (`NodeNext`), TypeORM + MySQL2, Mongoose/MongoDB, SQLite (`better-sqlite3`), Socket.IO, Zod, Pino, `node-config`, `tsx`, ESLint 10, Prettier, Jest ESM (`ts-jest`).
   - **`Tooling & Automation`:** Root GNU `Makefile` + `Makefile.tools` (`.bin/gitversion` for independent `client-v*` / `server-v*` SemVer tagging) and scoped AI/developer documentation.
 - **Included Patterns & Examples:**
   - **Frontend Architecture (`client/src/app/`):** Lazy-loaded routed components (`components/header`, `components/footer`), reusable Material/Tailwind components (`components/card`, `components/error-modal`), centralized `HTTPService` (`shared/services/api.service.ts`) with `{ response } | { error }` handling, `DisplayService` error modals, `shared/models/` schemas/models, and `LoggerService` (Pino).

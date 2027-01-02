@@ -33,6 +33,7 @@
     "@typegoose/typegoose": "^12.0.0",
     "argon2": "^0.44.0",
     "bcrypt": "^6.0.0",
+    "better-sqlite3": "^12.11.1",
     "config": "^5.0.1",
     "cors": "^2.8.6",
     "dayjs": "^1.11.23",
@@ -45,7 +46,6 @@
     "pino-pretty": "^13.2.0",
     "reflect-metadata": "^0.2.2",
     "socket.io": "^4.8.1",
-    "sqlite3": "^5.1.7",
     "tslib": "^2.8.1",
     "typeorm": "^0.3.20",
     "zod": "^3.25.76",
@@ -54,12 +54,12 @@
   "devDependencies": {
     "@andrewt03/eslint-typescript-rules": "^0.0.71",
     "@types/bcrypt": "^6.0.0",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/config": "^3.3.5",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.14",
     "@types/node": "^26.6.11",
-    "@types/sqlite3": "^3.1.11",
     "@typescript-eslint/utils": "^8.75.0",
     "cross-env": "^10.1.0",
     "eslint": "^10.16.0",
@@ -81,7 +81,7 @@
     }
   },
   "allowScripts": {
-    "esbuild@0.28.2": true,
-    "sqlite3@5.1.7": true
+    "better-sqlite3@12.11.1": true,
+    "esbuild@0.28.2": true
   }
 }

@@ -1,42 +1,47 @@
-import sqlite3 from "sqlite3";
+import Database from "better-sqlite3";
 
 import { LogField, LOGGER } from "../shared/logging/index.js";
 
-function openSQLDatabase(): sqlite3.Database {
-  const sqlDatabase = new sqlite3.Database("./assets/SQL_database.db", (err) => {
-    if (err != null) {
-      LOGGER.error("Failed to connect to SQLite. Exiting now...", LogField.error(err));
-      process.exit(1);
-    }
+function openSQLDatabase(): Database.Database {
+  try {
+    const sqlDatabase = new Database("./assets/SQL_database.db");
+    sqlDatabase.pragma("journal_mode = WAL");
     LOGGER.info("Successfully initiated connection to SQLite");
-  });
-
-  return sqlDatabase;
+    return sqlDatabase;
+  } catch (err: unknown) {
+    LOGGER.error(
+      "Failed to connect to SQLite. Exiting now...",
+      LogField.error(err instanceof Error ? err : new Error(String(err)))
+    );
+    process.exit(1);
+  }
 }
 
-function closeSQLDatabase(sqlDatabase: sqlite3.Database) {
-  sqlDatabase.close((err) => {
-    if (err != null) {
-      LOGGER.error("Failed to disconnect from SQLite.", LogField.error(err));
-      return;
-    }
+function closeSQLDatabase(sqlDatabase: Database.Database) {
+  try {
+    sqlDatabase.close();
     LOGGER.info("Successfully closed connection to SQLite");
-  });
+  } catch (err: unknown) {
+    LOGGER.error(
+      "Failed to disconnect from SQLite.",
+      LogField.error(err instanceof Error ? err : new Error(String(err)))
+    );
+  }
 }
 
-async function ensureConnectionToSQLDatabase(): Promise<boolean> {
-  return new Promise((resolve, reject) => {
-    const sqlDatabase = openSQLDatabase();
-
-    sqlDatabase.serialize(() => {
-      resolve(true);
-    });
-
-    sqlDatabase.on("error", (err) => {
-      LOGGER.error("Error during SQLite connection", LogField.error(err));
-      reject(err);
-    });
-  });
+function ensureConnectionToSQLDatabase(): boolean {
+  let sqlDatabase: Database.Database | null = null;
+  try {
+    sqlDatabase = openSQLDatabase();
+    return sqlDatabase.open;
+  } catch (err: unknown) {
+    LOGGER.error("Error during SQLite connection", LogField.error(err instanceof Error ? err : new Error(String(err))));
+    throw err;
+  } finally {
+    if (sqlDatabase != null) {
+      closeSQLDatabase(sqlDatabase);
+    }
+  }
 }
 
 export { closeSQLDatabase, ensureConnectionToSQLDatabase, openSQLDatabase };

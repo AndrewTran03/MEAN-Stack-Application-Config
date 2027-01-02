@@ -23,6 +23,12 @@ type UserAuth = {
   user_level: string;
 };
 
+type AuthenticationUser = Prettify<
+  UserAuth & {
+    id: number;
+  }
+>;
+
 type Human = {
   name: string;
   personality: string;
@@ -30,4 +36,4 @@ type Human = {
   isACitizen: boolean;
 };
 
-export type { Alien, APIErrorResponse, Human, Prettify, UserAuth };
+export type { Alien, APIErrorResponse, AuthenticationUser, Human, Prettify, UserAuth };

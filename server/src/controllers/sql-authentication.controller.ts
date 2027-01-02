@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 
-import { UserAuth } from "../../assets/types.js";
+import { AuthenticationUser, UserAuth } from "../../assets/types.js";
 import { sqlAuthenticationService } from "../services/sql-authentication.service.js";
 import { createExpressResponse, HTTP_STATUS_CODE } from "../shared/api-response.js";
 
-export async function getSqlUsers(_: Request, res: Response) {
-  const rows = await sqlAuthenticationService.getUsers();
+export function getSqlUsers(_: Request, res: Response) {
+  const rows = sqlAuthenticationService.getUsers();
   if (rows != null) {
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
@@ -54,7 +54,7 @@ export function deleteSqlUser(req: Request, res: Response) {
 }
 
 export function updateSqlUser(req: Request, res: Response) {
-  const body = req.body as UserAuth & { id: number };
+  const body = req.body as AuthenticationUser;
   const updateFields: UserAuth = {
     username: body.username,
     password: body.password,

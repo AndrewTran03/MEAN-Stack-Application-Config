@@ -2,7 +2,7 @@
 
 > **Keep this file current.** If any future PR makes a significant change inside `server/` (new directories, database/API architecture, config/env handling, or build/lint/test changes), update this `AGENTS.md` within that PR—and update the root [AGENTS.md](../AGENTS.md) (and [DEVELOPMENT.md](../DEVELOPMENT.md)) if any top-level references are affected.
 
-AI Agent Context for **MEAN-Stack-Application-Config (Server)** — Backend API server built with **Node.js v26**, **ESModules (`"type": "module"`)**, **Express**, **TypeScript 6**, **TypeORM (MySQL2)**, **Mongoose / MongoDB**, **SQLite (`sqlite3`)**, **Socket.IO**, **Zod**, **Pino**, `node-config`, **ESLint 10**, **Prettier**, and **Jest ESM**.
+AI Agent Context for **MEAN-Stack-Application-Config (Server)** — Backend API server built with **Node.js v26**, **ESModules (`"type": "module"`)**, **Express**, **TypeScript 6**, **TypeORM (MySQL2)**, **Mongoose / MongoDB**, **SQLite (`better-sqlite3`)**, **Socket.IO**, **Zod**, **Pino**, `node-config`, **ESLint 10**, **Prettier**, and **Jest ESM**.
 
 ## Context
 
@@ -53,9 +53,9 @@ The backend lives under `server/` as a native ESM TypeScript application (`"type
   - Format check: `make server-fmt-check` (or `npm run format:check` in `server/`).
   - Lint: `make server-lint` (or `npm run lint` / `npm run lint:fix` in `server/`).
 - **Dependency Placement (`package.json`)**:
-  - Put runtime packages (`express`, `config`, `dotenv`, `pino`, `typeorm`, `mysql2`, `mongoose`, `sqlite3`, `bcrypt`, `socket.io`, `zod`, etc.) in `dependencies`. Use Express's built-in `express.json()` instead of adding `body-parser`.
+  - Put runtime packages (`express`, `config`, `dotenv`, `pino`, `typeorm`, `mysql2`, `mongoose`, `better-sqlite3`, `bcrypt`, `socket.io`, `zod`, etc.) in `dependencies`. Use Express's built-in `express.json()` instead of adding `body-parser`.
   - Put build, type, lint, and test packages (`typescript`, `tsx`, `cross-env`, `eslint*`, `prettier`, `jest`, `ts-jest`, `@types/*`) in `devDependencies`.
-  - Keep `allowScripts` updated for native packages requiring install/rebuild scripts under npm 12 (such as `sqlite3` and `esbuild`).
+  - Keep `allowScripts` updated for native packages requiring install/rebuild scripts under npm 12 (such as `better-sqlite3` and `esbuild`).
 - **TypeScript Best Practices**:
   - Follow strict `tsconfig.json` compiler flags (`strict`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `useUnknownInCatchVariables`, `noUnusedLocals`, `noUnusedParameters`).
   - Use shared utility types and helpers from `src/shared/types.ts` (`Prettify`, `Optional`, `isValidUnionTypeValueChecker`).
