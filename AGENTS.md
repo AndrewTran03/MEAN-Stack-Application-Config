@@ -35,6 +35,7 @@ Both apps are formatted, linted, built, tested, and version-promoted independent
 - **File Naming Conventions**:
   - Frontend (`client/`): `kebab-case` file names with Angular type suffixes (`.component.ts`, `.service.ts`, `.model.ts`, `.routes.ts`, `.spec.ts`) and `app-*` element selectors, organized under `src/app/components/` (with feature child routes in `components.routes.ts` delegated from `app.routes.ts` via `loadChildren`) and `src/app/shared/`.
   - Backend (`server/`): `kebab-case` ESM TypeScript modules (`*.controller.ts`, `*.service.ts`, `*.entity.ts`, `*.model.ts`) with explicit `.js` relative import extensions (e.g., `import { LOGGER } from "./shared/logging/index.js"`) and `node:` prefixes for Node.js built-ins.
+- **Frontend Dependency Injection (`client/`)**: Prefer constructor-based service class injection (`constructor(private readonly ...)`); use `inject()` instead of `@Inject()` for `InjectionToken`s, Material dialog primitives (`MatDialog`, `MatDialogRef`, `MAT_DIALOG_DATA`), and functional initializers.
 - **Dependency Placement**:
   - Place runtime libraries in `dependencies` and build, lint, format, type, and test tools (`@angular/cli`, `@types/*`, `typescript`, `tsx`, `eslint*`, `prettier`, `vitest`, `jest`, `ts-jest`) in `devDependencies`.
   - Keep `package-lock.json` synchronized in each subproject (`npm install` locally; `npm ci` in CI).

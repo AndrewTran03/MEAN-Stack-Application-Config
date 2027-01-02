@@ -143,6 +143,7 @@ make client
 - Prefer `??` over `||` for nullish defaults, avoid `any`, prefer `null` (`Optional<T>`) over `undefined`, and use `as const` objects instead of non-const TypeScript `enum`s.
 - Always declare explicit access modifiers (`private`, `protected`, `public`) on class members.
 - Follow the two-tier lazy-routing pattern: mount feature route modules in `src/app/app.routes.ts` (`routes`) via `loadChildren` (e.g., `"components"` delegates to `ComponentsRoutes` in `src/app/components/components.routes.ts`), and lazy-load standalone view components inside `*.routes.ts` via `loadComponent` to keep the initial bundle under `angular.json` budgets (`500 kB` / `1 MB`).
+- Prefer constructor-based parameter injection (`constructor(private readonly ...)`) for standard service classes; use Angular's `inject()` function instead of `@Inject()` parameter decorators for `InjectionToken`s, Material dialog primitives (`MatDialog`, `MatDialogRef`, `MAT_DIALOG_DATA`), and functional initializers (`provideLoggingInitializer`).
 - Route all HTTP requests through `HTTPService` (`src/app/shared/services/api.service.ts`), show user-facing errors through `DisplayService`, and log with `LoggerService` instead of `console.*`.
 - Manually collect and unsubscribe from RxJS `Subscription`s in `ngOnDestroy()`.
 
