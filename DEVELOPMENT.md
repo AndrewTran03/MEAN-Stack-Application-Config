@@ -25,7 +25,7 @@ The repository is split into two decoupled subprojects orchestrated from a singu
 | `client/src/app/`                 | Root app shell, lazy routes (`app.routes.ts`), root providers (`app.config.ts`), and Vitest specs (`*.spec.ts`)                                         |
 | `server/config/`                  | Environment-specific `node-config` files (`default.ts`, `development.ts`, `staging.ts`, `production.ts`)                                                |
 | `server/src/`                     | Server entrypoint (`backend.ts`), env resolution/validation, Express `routes/`, `controllers/`, `services/`, `database/`, `entities/`, `migrations/`, `models/`, and `shared/` (`logging/`, `api-response.ts`, `types.ts`) |
-| `server/tests/`                   | Jest ESM unit tests (`first-jest.test.ts`) and test runner script (`run-jest-tests.sh`)                                                                 |
+| `server/tests/`                   | Jest ESM unit tests (`first-jest.test.ts`, `sqlite-transaction.test.ts`) and test runner script (`run-jest-tests.sh`)                                   |
 
 ---
 
@@ -154,6 +154,7 @@ make client
 - Use `kebab-case` across all `server/` files (`*.controller.ts`, `*.service.ts`, `*.entity.ts`, `*.model.ts`).
 - Keep `src/routes/` thin and declarative (no inline arrow handlers); put HTTP handling in `src/controllers/` and data/business logic in `src/services/`.
 - Log using `LOGGER` and `LogField` from `src/shared/logging/index.js`, and format Express responses with `createExpressResponse` and `HTTP_STATUS_CODE` from `src/shared/api-response.js`.
+- Execute `better-sqlite3` reads and writes through `runInSQLTransaction` (`src/database/sqlite-connection.ts`, configured with `WAL` + `busy_timeout`, using `DEFERRED` for reads and `IMMEDIATE` by default for writes/batches) so transactions, rollbacks, and connection lifecycles are handled consistently.
 - Keep runtime libraries in `dependencies` and dev/build/lint/test packages in `devDependencies`.
 
 ---
