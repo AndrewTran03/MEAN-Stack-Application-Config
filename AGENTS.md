@@ -33,7 +33,7 @@ Both apps are formatted, linted, built, tested, and version-promoted independent
 - **Version Tagging**: Per-app SemVer git tags (`client-vX.Y.Z` and `server-vX.Y.Z`) computed via root GitVersion (`.bin/gitversion` via `make client-promote` / `make server-promote`).
 - **Formatting & Linting**: Run `make fmt` (or `make fmt-check`), `make lint`, `make build`, and `make test` from the repository root before pushing.
 - **File Naming Conventions**:
-  - Frontend (`client/`): `kebab-case` file names with Angular type suffixes (`.component.ts`, `.service.ts`, `.model.ts`, `.spec.ts`) and `app-*` element selectors, organized under `src/app/components/` and `src/app/shared/`.
+  - Frontend (`client/`): `kebab-case` file names with Angular type suffixes (`.component.ts`, `.service.ts`, `.model.ts`, `.routes.ts`, `.spec.ts`) and `app-*` element selectors, organized under `src/app/components/` (with feature child routes in `components.routes.ts` delegated from `app.routes.ts` via `loadChildren`) and `src/app/shared/`.
   - Backend (`server/`): `kebab-case` ESM TypeScript modules (`*.controller.ts`, `*.service.ts`, `*.entity.ts`, `*.model.ts`) with explicit `.js` relative import extensions (e.g., `import { LOGGER } from "./shared/logging/index.js"`) and `node:` prefixes for Node.js built-ins.
 - **Dependency Placement**:
   - Place runtime libraries in `dependencies` and build, lint, format, type, and test tools (`@angular/cli`, `@types/*`, `typescript`, `tsx`, `eslint*`, `prettier`, `vitest`, `jest`, `ts-jest`) in `devDependencies`.

@@ -18,11 +18,11 @@ The repository is split into two decoupled subprojects orchestrated from a singu
 | Path                              | What lives here                                                                                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Makefile` / `Makefile.tools`     | Root task runner (`init`, `fmt`, `lint`, `build`, `test`, `*-promote`, `clean`) and `.bin/gitversion`                                                   |
-| `client/src/app/components/`      | Routed and reusable Angular components (`header/`, `footer/`, `card/`, `error-modal/`)                                                                  |
+| `client/src/app/components/`      | Routed and reusable Angular components (`home/`, `header/`, `footer/`, `card/`, `error-modal/`) and feature routes (`components.routes.ts`)                                                                  |
 | `client/src/app/shared/services/` | Centralized `HTTPService` (`api.service.ts`), Material modal `DisplayService` (`display.service.ts`), and feature services (`alien.service.ts`) |
 | `client/src/app/shared/models/`   | Shared frontend Zod schemas (`alien.schema.ts`)                                                                                                       |
 | `client/src/app/shared/logging/`  | Structured browser Pino logger (`LoggerService`, `LogField`, `provideLoggingInitializer`)                                                               |
-| `client/src/app/`                 | Root app shell, lazy routes (`app.routes.ts`), root providers (`app.config.ts`), and Vitest specs (`*.spec.ts`)                                         |
+| `client/src/app/`                 | Root app shell, top-level lazy routes (`app.routes.ts` delegating to `components.routes.ts`), root providers (`app.config.ts`), and Vitest specs (`*.spec.ts`) |
 | `server/config/`                  | Environment-specific `node-config` files (`default.ts`, `development.ts`, `staging.ts`, `production.ts`)                                                |
 | `server/src/`                     | Server entrypoint (`backend.ts`), env resolution/validation, Express `routes/`, `controllers/`, `services/`, `database/`, `entities/`, `migrations/`, `models/`, and `shared/` (`logging/`, `api-response.ts`, `request-validation.ts`, `dto-mappers.ts`, `types.ts`) |
 | `server/tests/`                   | Jest ESM unit tests (`first-jest.test.ts`, `sqlite-transaction.test.ts`) and test runner script (`run-jest-tests.sh`)                                   |
@@ -142,7 +142,7 @@ make client
 - Use strict `== null` / `!= null` comparisons rather than loose truthy/falsy checks (including in Angular templates: use `@let val = expr;` + `@if (val != null)` instead of truthy `@if (expr; as val)`).
 - Prefer `??` over `||` for nullish defaults, avoid `any`, prefer `null` (`Optional<T>`) over `undefined`, and use `as const` objects instead of non-const TypeScript `enum`s.
 - Always declare explicit access modifiers (`private`, `protected`, `public`) on class members.
-- Lazy-load routed components via `loadComponent` in `src/app/app.routes.ts` to keep the initial bundle under `angular.json` budgets (`500 kB` / `1 MB`).
+- Follow the two-tier lazy-routing pattern: mount feature route modules in `src/app/app.routes.ts` (`routes`) via `loadChildren` (e.g., `"components"` delegates to `ComponentsRoutes` in `src/app/components/components.routes.ts`), and lazy-load standalone view components inside `*.routes.ts` via `loadComponent` to keep the initial bundle under `angular.json` budgets (`500 kB` / `1 MB`).
 - Route all HTTP requests through `HTTPService` (`src/app/shared/services/api.service.ts`), show user-facing errors through `DisplayService`, and log with `LoggerService` instead of `console.*`.
 - Manually collect and unsubscribe from RxJS `Subscription`s in `ngOnDestroy()`.
 

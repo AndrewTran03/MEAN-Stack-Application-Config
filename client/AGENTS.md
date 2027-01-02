@@ -8,14 +8,14 @@ AI Agent Context for **MEAN-Stack-Application-Config (Client)** — Browser SPA 
 
 The frontend is a standalone-component, zoneless Angular 21 application under `client/src/app/`:
 
-- `components/`: Routed feature views, modal dialogs, and UI components (`header/`, `footer/`, `card/`, `error-modal/`).
+- `components/`: Routed feature views, modal dialogs, and UI components (`home/`, `header/`, `footer/`, `card/`, `error-modal/`) alongside the feature route table (`components.routes.ts`).
 - `shared/`: Cross-cutting client infrastructure organized by role:
   - `services/`: Centralized HTTP transport (`api.service.ts` exporting `HTTPService`), modal display (`display.service.ts`), and feature services (`alien.service.ts`).
   - `models/`: Shared Zod schemas (`alien.schema.ts`).
   - `logging/`: Structured browser Pino logger (`LoggerService`, `LogField`, `provideLoggingInitializer`, `pino.factory.ts`).
   - `utils/`: Shared configuration and dialog helpers (`server.ts`, `dialog-properties.types.ts`).
   - `types.ts`: Shared utility types (`Prettify<T>`, `Optional<T>`, `ApiSuccessResponse<T>`, `ApiResponse<T>`) and entity DTO types (`Alien`, `AlienWire`, `AlienBase`).
-- Top-level `app.*` files configure lazy routing (`app.routes.ts`), application providers (`app.config.ts`), root shell layout (`app.component.*`), and Vitest specs (`app.component.spec.ts`).
+- Top-level `app.*` files configure root lazy routing (`app.routes.ts` delegating `"components"` to `components.routes.ts`), application providers (`app.config.ts`), root shell layout (`app.component.*`), and Vitest specs (`app.component.spec.ts`).
 
 ## Key Paths
 
@@ -31,8 +31,9 @@ The frontend is a standalone-component, zoneless Angular 21 application under `c
 | `src/main.ts`                                | Angular browser bootstrap entry point                                                                          |
 | `src/mat-custom-theme.scss` / `styles.css`   | Angular Material M3 theme and Tailwind CSS v4 entry point                                                      |
 | `src/app/app.config.ts`                      | Root providers (`provideBrowserGlobalErrorListeners`, `provideHttpClient`, `provideRouter`, logger init)       |
-| `src/app/app.routes.ts`                      | Lazy-loaded top-level application route configuration (`loadComponent`)                                        |
-| `src/app/components/`                        | Feature and reusable UI components (`header/`, `footer/`, `card/`, `error-modal/`)                             |
+| `src/app/app.routes.ts`                      | Top-level route table (`routes`) delegating feature prefixes via `loadChildren` (`"components"` → `ComponentsRoutes`) |
+| `src/app/components/components.routes.ts`    | Feature child route table (`ComponentsRoutes`) lazily loading standalone views via `loadComponent`              |
+| `src/app/components/`                        | Feature and reusable UI components (`home/`, `header/`, `footer/`, `card/`, `error-modal/`)                   |
 | `src/app/shared/services/api.service.ts`     | Centralized `HTTPService` wrapping `HttpClient` with response normalization, logging, and error modals         |
 | `src/app/shared/services/display.service.ts` | Angular Material dialog helper (`showErrorModal`)                                                              |
 | `src/app/shared/models/`                     | Shared Zod schemas (`alien.schema.ts`)                                                                         |
@@ -52,7 +53,7 @@ Releases follow per-app SemVer git tags (`client-vX.Y.Z`) computed via root GitV
 
 ### File Naming Conventions
 
-- Use `kebab-case` file names with Angular type suffixes (`.component.ts`, `.component.html`, `.component.css`, `.component.spec.ts`, `.service.ts`, `.model.ts`).
+- Use `kebab-case` file names with Angular type suffixes (`.component.ts`, `.component.html`, `.component.css`, `.component.spec.ts`, `.service.ts`, `.model.ts`, `.routes.ts`).
 
 ### Dependency Placement (`package.json`)
 
@@ -68,7 +69,7 @@ Releases follow per-app SemVer git tags (`client-vX.Y.Z`) computed via root GitV
   - `private`: `.component.ts`-only internals (`subscriptions`, injected services, private helpers).
   - `protected`: state and handlers referenced by `.component.html` or `.component.css`.
   - `public` (or `input()` / `output()`): API intentionally exposed outside the class/component.
-- **Lazy Route Loading & Bundle Budgets**: Prefer `loadComponent` in `app.routes.ts` so feature chunks stay lazy-loaded and the initial bundle remains well under `angular.json` budgets (`500 kB` warning / `1 MB` error).
+- **Lazy Route Loading & Bundle Budgets**: Follow the two-tier lazy-routing pattern: keep `src/app/app.routes.ts` (`routes`) as a thin root table that delegates feature prefixes via `loadChildren` (e.g., `path: "components"` → `ComponentsRoutes` in `src/app/components/components.routes.ts`), and define child views inside feature `*.routes.ts` files using `loadComponent` (e.g., `HomeComponent`). This keeps feature chunks lazy-loaded and the initial bundle well under `angular.json` budgets (`500 kB` warning / `1 MB` error).
 - **Observable Subscriptions & Manual Cleanup**: Whenever subscribing to an `Observable` in a component, store the `Subscription` in `private readonly subscriptions: Subscription[] = []` and unsubscribe every entry in `ngOnDestroy()`.
 - **CommonJS Dependencies**: Prefer ESM browser packages; acknowledge unavoidable CommonJS dependencies (such as `pino`) in `angular.json` under `architect.build.options.allowedCommonJsDependencies`.
 
@@ -83,6 +84,7 @@ Releases follow per-app SemVer git tags (`client-vX.Y.Z`) computed via root GitV
 
 ## AI-Specific Guidance
 
+- Register new routed views under `src/app/components/` in `src/app/components/components.routes.ts` (`ComponentsRoutes`) via `loadComponent`, and mount any new top-level feature route groups in `src/app/app.routes.ts` (`routes`) via `loadChildren`.
 - Keep all HTTP calls centralized in `HTTPService` (`src/app/shared/services/api.service.ts`) using its `{ response } | { error }` normalization, `LoggerService`, and `DisplayService` modal patterns — do not introduce `axios` or call `HttpClient` directly in feature components.
 - Use `LoggerService` (`src/app/shared/logging/logging.service.ts`) rather than `console.*` calls in application and service code.
 - Use `matDialogStyleProperties` (`src/app/shared/utils/dialog-properties.types.ts`) and `DisplayService` when opening dialogs or error modals.
