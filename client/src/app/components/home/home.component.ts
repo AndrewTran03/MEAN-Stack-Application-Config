@@ -38,7 +38,7 @@ export class HomeComponent implements OnDestroy {
   protected readonly users = signal<GenericUser[]>([
     { id: 1, fName: "Andrew" },
     { id: 2, fName: "Anderson" },
-    { id: 3, fName: "Emily " }
+    { id: 3, fName: "Emily" }
   ]);
 
   constructor(
