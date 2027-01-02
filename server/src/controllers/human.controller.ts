@@ -1,9 +1,8 @@
 import { Request, Response } from "express";
 
-import { Human } from "../../assets/types.js";
 import { humanService } from "../services/human.service.js";
-import { createExpressResponse, HTTP_STATUS_CODE } from "../shared/api-response.js";
-import { LogField, LOGGER } from "../shared/logging/index.js";
+import { createExpressResponse, handleControllerError, HTTP_STATUS_CODE } from "../shared/api-response.js";
+import { humanPayloadSchema, parseBodyWithSchema, parseMongoIdParam } from "../shared/request-validation.js";
 
 export async function getHumans(_: Request, res: Response) {
   try {
@@ -13,86 +12,80 @@ export async function getHumans(_: Request, res: Response) {
       message: currItems
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error("Did not find any humans", LogField.error(err instanceof Error ? err : new Error(message)));
+    return handleControllerError(res, "Failed to fetch humans", err);
+  }
+}
+
+export async function getHumanById(req: Request, res: Response) {
+  try {
+    const humanId = parseMongoIdParam(req);
+    const found = await humanService.findById(humanId);
+    if (found == null) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Human with ID '${humanId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
+      status: HTTP_STATUS_CODE.OK,
+      message: found
     });
+  } catch (err: unknown) {
+    return handleControllerError(res, "Failed to fetch human by ID", err);
   }
 }
 
 export async function createHuman(req: Request, res: Response) {
-  const body = req.body as Human;
   try {
-    const humanInsertResult = await humanService.create(body);
+    const payload = parseBodyWithSchema(humanPayloadSchema, req.body);
+    const humanInsertResult = await humanService.create(payload);
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.CREATED,
       message: humanInsertResult
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error(
-      "Could not insert the specified human",
-      LogField.error(err instanceof Error ? err : new Error(message))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Could not insert the specified human", err);
   }
 }
 
 export async function updateHuman(req: Request, res: Response) {
-  const body = req.body as Human & { _id: string };
-  // eslint-disable-next-line no-underscore-dangle
-  const humanToUpdateId = body._id;
-  const humanToUpdateFields: Human = {
-    name: body.name,
-    personality: body.personality,
-    age: body.age,
-    isACitizen: body.isACitizen
-  };
-
   try {
-    const humanUpdateResult = await humanService.updateById(humanToUpdateId, humanToUpdateFields);
+    const humanId = parseMongoIdParam(req);
+    const payload = parseBodyWithSchema(humanPayloadSchema, req.body);
+    const humanUpdateResult = await humanService.updateById(humanId, payload);
+    if (humanUpdateResult == null) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Human with ID '${humanId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
       message: humanUpdateResult
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error(
-      "Could not update the specified human",
-      LogField.error(err instanceof Error ? err : new Error(message))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Could not update the specified human", err);
   }
 }
 
 export async function deleteHuman(req: Request, res: Response) {
-  const body = req.body as { _id: string };
-  // eslint-disable-next-line no-underscore-dangle
-  const humanToDeleteId = body._id;
-
   try {
-    const humanDeleteResult = await humanService.deleteById(humanToDeleteId);
+    const humanId = parseMongoIdParam(req);
+    const isDeleted = await humanService.deleteById(humanId);
+    if (!isDeleted) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Human with ID '${humanId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
-      message: humanDeleteResult
+      message: null
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error(
-      "Could not delete the specified human",
-      LogField.error(err instanceof Error ? err : new Error(message))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Could not delete the specified human", err);
   }
 }

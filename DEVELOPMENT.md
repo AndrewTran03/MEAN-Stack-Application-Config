@@ -19,12 +19,12 @@ The repository is split into two decoupled subprojects orchestrated from a singu
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Makefile` / `Makefile.tools`     | Root task runner (`init`, `fmt`, `lint`, `build`, `test`, `*-promote`, `clean`) and `.bin/gitversion`                                                   |
 | `client/src/app/components/`      | Routed and reusable Angular components (`header/`, `footer/`, `card/`, `error-modal/`)                                                                  |
-| `client/src/app/shared/services/` | Centralized `HTTPService` (`api.service.ts`), Material modal `DisplayService` (`display.service.ts`), and feature services (`alien.service.ts`, `data.service.ts`) |
-| `client/src/app/shared/models/`   | Shared frontend domain models and Zod schemas (`data.model.ts`, `alien.schema.ts`)                                                                      |
+| `client/src/app/shared/services/` | Centralized `HTTPService` (`api.service.ts`), Material modal `DisplayService` (`display.service.ts`), and feature services (`alien.service.ts`) |
+| `client/src/app/shared/models/`   | Shared frontend Zod schemas (`alien.schema.ts`)                                                                                                       |
 | `client/src/app/shared/logging/`  | Structured browser Pino logger (`LoggerService`, `LogField`, `provideLoggingInitializer`)                                                               |
 | `client/src/app/`                 | Root app shell, lazy routes (`app.routes.ts`), root providers (`app.config.ts`), and Vitest specs (`*.spec.ts`)                                         |
 | `server/config/`                  | Environment-specific `node-config` files (`default.ts`, `development.ts`, `staging.ts`, `production.ts`)                                                |
-| `server/src/`                     | Server entrypoint (`backend.ts`), env resolution/validation, Express `routes/`, `controllers/`, `services/`, `database/`, `entities/`, `migrations/`, `models/`, and `shared/` (`logging/`, `api-response.ts`, `types.ts`) |
+| `server/src/`                     | Server entrypoint (`backend.ts`), env resolution/validation, Express `routes/`, `controllers/`, `services/`, `database/`, `entities/`, `migrations/`, `models/`, and `shared/` (`logging/`, `api-response.ts`, `request-validation.ts`, `dto-mappers.ts`, `types.ts`) |
 | `server/tests/`                   | Jest ESM unit tests (`first-jest.test.ts`, `sqlite-transaction.test.ts`) and test runner script (`run-jest-tests.sh`)                                   |
 
 ---

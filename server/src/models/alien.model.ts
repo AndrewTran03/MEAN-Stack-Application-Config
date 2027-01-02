@@ -1,12 +1,21 @@
 import config from "config";
 import mongoose from "mongoose";
 
-import { Alien } from "../../assets/types.js";
+import { EntityTimestamps, Prettify } from "../shared/types.js";
+
+export type AlienBase = {
+  name: string;
+  tech: string;
+  age: number;
+  sub: boolean;
+};
+
+export type AlienDTO = Prettify<EntityTimestamps & AlienBase>;
 
 const mongoDBName = config.get<string>("mongoDatabaseName");
 const alienMongoCollectionName = config.get<string>("alienMongoCollectionName");
 
-const AlienSchema = new mongoose.Schema<Alien>(
+const AlienSchema = new mongoose.Schema<AlienBase>(
   {
     name: {
       type: String,
@@ -35,6 +44,6 @@ const AlienSchema = new mongoose.Schema<Alien>(
   }
 );
 
-const AlienModel = mongoose.model<Alien>(`${mongoDBName}_Alien`, AlienSchema);
+const AlienModel = mongoose.model<AlienBase>(`${mongoDBName}_Alien`, AlienSchema);
 
 export { AlienModel, alienMongoCollectionName };

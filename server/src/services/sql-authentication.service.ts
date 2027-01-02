@@ -1,6 +1,9 @@
-import { AuthenticationUser, UserAuth } from "../../assets/types.js";
 import { runInSQLTransaction, SQL_TRANSACTION_MODE, SQLTransactionOptions } from "../database/sqlite-connection.js";
+import { AuthenticationUser, SQLUserDTO } from "../models/sql-auth.model.js";
+import { UserAuthInput } from "../models/user-auth.model.js";
+import { toSQLUserDTO } from "../shared/dto-mappers.js";
 import { LogField, LOGGER } from "../shared/logging/index.js";
+import { Optional } from "../shared/types.js";
 
 export class SQLAuthenticationService {
   private readonly transactionDefaults: SQLTransactionOptions;
@@ -9,81 +12,94 @@ export class SQLAuthenticationService {
     this.transactionDefaults = transactionDefaults;
   }
 
-  public getUsers(): AuthenticationUser[] | null {
+  public getUsers(): SQLUserDTO[] {
     const getQuery = `SELECT id, username, password, user_level AS userLevel FROM AUTHENTICATION`;
-    try {
-      return runInSQLTransaction((sqlDatabase) => sqlDatabase.prepare<[], AuthenticationUser>(getQuery).all(), {
+    const rows = runInSQLTransaction((sqlDatabase) => sqlDatabase.prepare<[], AuthenticationUser>(getQuery).all(), {
+      ...this.transactionDefaults,
+      mode: SQL_TRANSACTION_MODE.DEFERRED
+    });
+    return rows.map(toSQLUserDTO);
+  }
+
+  public getUserById(userId: number): Optional<SQLUserDTO> {
+    const getByIdQuery = `SELECT id, username, password, user_level AS userLevel FROM AUTHENTICATION WHERE id = ?`;
+    const row = runInSQLTransaction(
+      (sqlDatabase) => sqlDatabase.prepare<[number], AuthenticationUser>(getByIdQuery).get(userId),
+      {
         ...this.transactionDefaults,
         mode: SQL_TRANSACTION_MODE.DEFERRED
-      });
-    } catch (err: unknown) {
-      LOGGER.error("Failed to fetch SQL users", LogField.error(err instanceof Error ? err : new Error(String(err))));
+      }
+    );
+    return row != null ? toSQLUserDTO(row) : null;
+  }
+
+  public insertUser(insertFields: UserAuthInput): SQLUserDTO {
+    const insertQuery = `INSERT INTO AUTHENTICATION (username, password, user_level) VALUES (?, ?, ?)`;
+    const insertedId = runInSQLTransaction((sqlDatabase) => {
+      const result = sqlDatabase
+        .prepare(insertQuery)
+        .run(insertFields.username, insertFields.password, insertFields.userLevel);
+      return Number(result.lastInsertRowid);
+    }, this.transactionDefaults);
+    LOGGER.info("Successfully inserted into SQL database", LogField.int("id", insertedId));
+    return {
+      id: insertedId,
+      username: insertFields.username,
+      userLevel: insertFields.userLevel
+    };
+  }
+
+  public insertUsers(users: readonly UserAuthInput[]): SQLUserDTO[] {
+    const insertQuery = `INSERT INTO AUTHENTICATION (username, password, user_level) VALUES (?, ?, ?)`;
+    const createdUsers = runInSQLTransaction((sqlDatabase) => {
+      const statement = sqlDatabase.prepare(insertQuery);
+      const created: SQLUserDTO[] = [];
+      for (const user of users) {
+        const result = statement.run(user.username, user.password, user.userLevel);
+        created.push({
+          id: Number(result.lastInsertRowid),
+          username: user.username,
+          userLevel: user.userLevel
+        });
+      }
+      return created;
+    }, this.transactionDefaults);
+    LOGGER.info("Successfully batch-inserted into SQL database", LogField.int("count", users.length));
+    return createdUsers;
+  }
+
+  public updateUser(updateUserId: number, updateFields: UserAuthInput): Optional<SQLUserDTO> {
+    const updateQuery = `UPDATE AUTHENTICATION SET username = ?, password = ?, user_level = ? WHERE id = ?`;
+    const changes = runInSQLTransaction((sqlDatabase) => {
+      const result = sqlDatabase
+        .prepare(updateQuery)
+        .run(updateFields.username, updateFields.password, updateFields.userLevel, updateUserId);
+      return result.changes;
+    }, this.transactionDefaults);
+    if (changes === 0) {
       return null;
     }
-  }
 
-  public insertUser(insertFields: UserAuth): boolean {
-    const insertQuery = `INSERT INTO AUTHENTICATION (username, password, user_level) VALUES (?, ?, ?)`;
-    try {
-      runInSQLTransaction((sqlDatabase) => {
-        sqlDatabase.prepare(insertQuery).run(insertFields.username, insertFields.password, insertFields.userLevel);
-      }, this.transactionDefaults);
-      LOGGER.info("Successfully inserted into SQL database");
-      return true;
-    } catch (err: unknown) {
-      LOGGER.error("Failed to insert SQL user", LogField.error(err instanceof Error ? err : new Error(String(err))));
-      return false;
-    }
-  }
-
-  public insertUsers(users: readonly UserAuth[]): boolean {
-    const insertQuery = `INSERT INTO AUTHENTICATION (username, password, user_level) VALUES (?, ?, ?)`;
-    try {
-      runInSQLTransaction((sqlDatabase) => {
-        const statement = sqlDatabase.prepare(insertQuery);
-        for (const user of users) {
-          statement.run(user.username, user.password, user.userLevel);
-        }
-      }, this.transactionDefaults);
-      LOGGER.info("Successfully batch-inserted into SQL database", LogField.int("count", users.length));
-      return true;
-    } catch (err: unknown) {
-      LOGGER.error(
-        "Failed to batch-insert SQL users",
-        LogField.error(err instanceof Error ? err : new Error(String(err)))
-      );
-      return false;
-    }
+    LOGGER.info("Successfully updated SQL database", LogField.int("id", updateUserId));
+    return {
+      id: updateUserId,
+      username: updateFields.username,
+      userLevel: updateFields.userLevel
+    };
   }
 
   public deleteUser(deleteUserId: number): boolean {
     const deleteQuery = `DELETE FROM AUTHENTICATION WHERE id = ?`;
-    try {
-      runInSQLTransaction((sqlDatabase) => {
-        sqlDatabase.prepare(deleteQuery).run(deleteUserId);
-      }, this.transactionDefaults);
-      LOGGER.info("Successfully deleted from SQL database", LogField.int("id", deleteUserId));
-      return true;
-    } catch (err: unknown) {
-      LOGGER.error("Failed to delete SQL user", LogField.error(err instanceof Error ? err : new Error(String(err))));
+    const changes = runInSQLTransaction((sqlDatabase) => {
+      const result = sqlDatabase.prepare(deleteQuery).run(deleteUserId);
+      return result.changes;
+    }, this.transactionDefaults);
+    if (changes === 0) {
       return false;
     }
-  }
 
-  public updateUser(updateUserId: number, updateFields: UserAuth): boolean {
-    const updateQuery = `UPDATE AUTHENTICATION SET username = ?, password = ?, user_level = ? WHERE id = ?`;
-    try {
-      runInSQLTransaction((sqlDatabase) => {
-        sqlDatabase
-          .prepare(updateQuery)
-          .run(updateFields.username, updateFields.password, updateFields.userLevel, updateUserId);
-      }, this.transactionDefaults);
-      LOGGER.info("Successfully updated SQL database", LogField.int("id", updateUserId));
-      return true;
-    } catch (err: unknown) {
-      LOGGER.error("Failed to update SQL user", LogField.error(err instanceof Error ? err : new Error(String(err))));
-      return false;
-    }
+    LOGGER.info("Successfully deleted from SQL database", LogField.int("id", deleteUserId));
+    return true;
   }
 }
 

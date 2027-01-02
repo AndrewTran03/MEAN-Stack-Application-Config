@@ -1,9 +1,8 @@
 import { Request, Response } from "express";
 
-import { UserAuth } from "../../assets/types.js";
 import { authenticationService } from "../services/authentication.service.js";
-import { createExpressResponse, HTTP_STATUS_CODE } from "../shared/api-response.js";
-import { LogField, LOGGER } from "../shared/logging/index.js";
+import { createExpressResponse, handleControllerError, HTTP_STATUS_CODE } from "../shared/api-response.js";
+import { loginPayloadSchema, parseBodyWithSchema, registerPayloadSchema } from "../shared/request-validation.js";
 
 export async function getAuthUsers(_: Request, res: Response) {
   try {
@@ -13,62 +12,33 @@ export async function getAuthUsers(_: Request, res: Response) {
       message: currItems
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error("Did not find any users", LogField.error(err instanceof Error ? err : new Error(message)));
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Failed to fetch auth users", err);
   }
 }
 
 export async function registerUser(req: Request, res: Response) {
-  const body = req.body as UserAuth;
   try {
-    const userInsertResult = await authenticationService.register(body);
+    const payload = parseBodyWithSchema(registerPayloadSchema, req.body);
+    const userInsertResult = await authenticationService.register(payload);
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.CREATED,
       message: userInsertResult
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error(
-      "Could not insert the specified user",
-      LogField.error(err instanceof Error ? err : new Error(message))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Could not register the specified user", err);
   }
 }
 
 export async function loginUser(req: Request, res: Response) {
-  const body = req.body as { userName: string; password: string };
   try {
-    const loginResult = await authenticationService.login(body.userName, body.password);
-    if (loginResult.status === "invalid_username") {
-      return createExpressResponse(res, {
-        status: HTTP_STATUS_CODE.UNAUTHORIZED,
-        message: "Invalid username"
-      });
-    }
-    if (loginResult.status === "invalid_password") {
-      return createExpressResponse(res, {
-        status: HTTP_STATUS_CODE.UNAUTHORIZED,
-        message: "Invalid password"
-      });
-    }
+    const payload = parseBodyWithSchema(loginPayloadSchema, req.body);
+    const username = payload.username ?? payload.userName ?? "";
+    const user = await authenticationService.login(username, payload.password);
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
-      message: loginResult.user
+      message: user
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    LOGGER.error("Could not find the specified user", LogField.error(err instanceof Error ? err : new Error(message)));
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message
-    });
+    return handleControllerError(res, "Failed to log in user", err);
   }
 }

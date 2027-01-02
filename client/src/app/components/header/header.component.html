@@ -20,7 +20,7 @@
 </div>
 <p>ALIEN LIST:</p>
 <div>
-  @for (alien of this.aliens(); track alien._id) {
+  @for (alien of this.aliens(); track alien.id) {
     <p>{{ alien.name }}</p>
   } @empty {
     <p>NO ALIENS FOUND!</p>

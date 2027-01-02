@@ -1,9 +1,8 @@
 import { Request, Response } from "express";
 
-import { Alien } from "../../assets/types.js";
 import { alienService } from "../services/alien.service.js";
-import { createExpressResponse, HTTP_STATUS_CODE } from "../shared/api-response.js";
-import { LogField, LOGGER } from "../shared/logging/index.js";
+import { createExpressResponse, handleControllerError, HTTP_STATUS_CODE } from "../shared/api-response.js";
+import { alienPayloadSchema, parseBodyWithSchema, parseMongoIdParam } from "../shared/request-validation.js";
 
 export async function getAliens(_: Request, res: Response) {
   try {
@@ -13,79 +12,80 @@ export async function getAliens(_: Request, res: Response) {
       message: currItems
     });
   } catch (err: unknown) {
-    LOGGER.error("Did not find any aliens", LogField.error(err instanceof Error ? err : new Error(String(err))));
+    return handleControllerError(res, "Failed to fetch aliens", err);
+  }
+}
+
+export async function getAlienById(req: Request, res: Response) {
+  try {
+    const alienId = parseMongoIdParam(req);
+    const found = await alienService.findById(alienId);
+    if (found == null) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Alien with ID '${alienId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message: "No items found in MongoDB database"
+      status: HTTP_STATUS_CODE.OK,
+      message: found
     });
+  } catch (err: unknown) {
+    return handleControllerError(res, "Failed to fetch alien by ID", err);
   }
 }
 
 export async function createAlien(req: Request, res: Response) {
-  const body = req.body as Partial<Alien>;
   try {
-    const alienInsertResult = await alienService.create(body);
+    const payload = parseBodyWithSchema(alienPayloadSchema, req.body);
+    const alienInsertResult = await alienService.create(payload);
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.CREATED,
       message: alienInsertResult
     });
   } catch (err: unknown) {
-    LOGGER.error(
-      "Could not insert the specified alien",
-      LogField.error(err instanceof Error ? err : new Error(String(err)))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message: "Failed to insert into the MongoDB database"
-    });
+    return handleControllerError(res, "Could not insert the specified alien", err);
   }
 }
 
 export async function updateAlien(req: Request, res: Response) {
-  const body = req.body as Alien & { _id: string };
-  // eslint-disable-next-line no-underscore-dangle
-  const alienToUpdateId = body._id;
-  const alienToUpdateFields: Alien = {
-    name: body.name,
-    tech: body.tech,
-    age: body.age,
-    sub: body.sub
-  };
-
   try {
-    const alienUpdateResult = await alienService.updateById(alienToUpdateId, alienToUpdateFields);
+    const alienId = parseMongoIdParam(req);
+    const payload = parseBodyWithSchema(alienPayloadSchema, req.body);
+    const alienUpdateResult = await alienService.updateById(alienId, payload);
+    if (alienUpdateResult == null) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Alien with ID '${alienId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
       message: alienUpdateResult
     });
   } catch (err: unknown) {
-    LOGGER.error(
-      "Could not update the specified alien",
-      LogField.error(err instanceof Error ? err : new Error(String(err)))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message: "Failed to update the MongoDB database"
-    });
+    return handleControllerError(res, "Could not update the specified alien", err);
   }
 }
 
 export async function deleteAlien(req: Request, res: Response) {
-  const alienToDeleteId = req.params["_id"] ?? "";
   try {
-    const alienDeleteResult = await alienService.deleteById(alienToDeleteId);
+    const alienId = parseMongoIdParam(req);
+    const isDeleted = await alienService.deleteById(alienId);
+    if (!isDeleted) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.NOT_FOUND,
+        message: `Alien with ID '${alienId}' not found`
+      });
+    }
+
     return createExpressResponse(res, {
       status: HTTP_STATUS_CODE.OK,
-      message: alienDeleteResult
+      message: null
     });
   } catch (err: unknown) {
-    LOGGER.error(
-      "Could not delete the specified alien",
-      LogField.error(err instanceof Error ? err : new Error(String(err)))
-    );
-    return createExpressResponse(res, {
-      status: HTTP_STATUS_CODE.BAD_REQUEST,
-      message: "Failed to delete from the MongoDB database"
-    });
+    return handleControllerError(res, "Could not delete the specified alien", err);
   }
 }

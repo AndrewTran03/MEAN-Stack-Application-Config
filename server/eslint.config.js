@@ -16,7 +16,7 @@ export default [
     ignores: ["**/dist", "tests/coverage", "logs"]
   },
   {
-    files: ["src/**/*.ts", "src/**/*.js", "config/**/*.ts", "assets/**/*.ts", "tests/**/*.ts", "env.d.ts"],
+    files: ["src/**/*.ts", "src/**/*.js", "config/**/*.ts", "tests/**/*.ts", "env.d.ts"],
     languageOptions: {
       globals: globals.builtin,
       parser: tseslint.parser,

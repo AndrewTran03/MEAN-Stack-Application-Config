@@ -5,12 +5,13 @@ import http from "node:http";
 
 import config from "config";
 import cors from "cors";
-import express from "express";
+import express, { NextFunction, Request, Response } from "express";
 import { Server } from "socket.io";
 import type { DataSource } from "typeorm";
 
 import { closeDBConnection, startDBConnection } from "./database/typeorm-connection-helper.js";
 import router from "./routes/index.js";
+import { createExpressResponse, handleControllerError, HTTP_STATUS_CODE } from "./shared/api-response.js";
 import { LogField, LOGGER } from "./shared/logging/index.js";
 
 type ShutdownDeps = {
@@ -19,6 +20,10 @@ type ShutdownDeps = {
 };
 
 let isShuttingDown = false;
+
+function isJsonSyntaxError(err: unknown): err is SyntaxError & { status: number } {
+  return err instanceof SyntaxError && "status" in err && err.status === 400 && "body" in err;
+}
 
 function closeHttpServer(server: http.Server): Promise<void> {
   return new Promise((resolve) => {
@@ -65,6 +70,29 @@ async function main() {
   app.use(express.urlencoded({ extended: false }));
   app.use(cors(corsOptions));
   app.use(router);
+
+  app.use((req: Request, res: Response) =>
+    createExpressResponse(res, {
+      status: HTTP_STATUS_CODE.NOT_FOUND,
+      message: `Route ${req.method} ${req.originalUrl} not found`
+    })
+  );
+
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+
+    if (isJsonSyntaxError(err)) {
+      return createExpressResponse(res, {
+        status: HTTP_STATUS_CODE.BAD_REQUEST,
+        message: "Invalid JSON request body"
+      });
+    }
+
+    return handleControllerError(res, "Unhandled Express error", err);
+  });
 
   // Socket.io Setup (Server):
   const httpServer = http.createServer(app);

@@ -1,12 +1,25 @@
 import config from "config";
 import mongoose from "mongoose";
 
-import { UserAuth } from "../../assets/types.js";
+import { EntityTimestamps, Prettify } from "../shared/types.js";
+
+export type UserAuthInput = {
+  username: string;
+  password: string;
+  userLevel: string;
+};
+
+export type AuthUserDTO = Prettify<
+  EntityTimestamps & {
+    username: string;
+    userLevel: string;
+  }
+>;
 
 const mongoDBName = config.get<string>("mongoDatabaseName");
 const userAuthMongoCollectionName = config.get<string>("authMongoCollectionName");
 
-const UserAuthSchema = new mongoose.Schema<UserAuth>(
+const UserAuthSchema = new mongoose.Schema<UserAuthInput>(
   {
     username: {
       type: String,
@@ -31,6 +44,6 @@ const UserAuthSchema = new mongoose.Schema<UserAuth>(
   }
 );
 
-const UserAuthModel = mongoose.model<UserAuth>(`${mongoDBName}_UserAuth`, UserAuthSchema);
+const UserAuthModel = mongoose.model<UserAuthInput>(`${mongoDBName}_UserAuth`, UserAuthSchema);
 
 export { UserAuthModel, userAuthMongoCollectionName };

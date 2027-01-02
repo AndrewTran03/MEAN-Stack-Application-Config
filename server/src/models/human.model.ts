@@ -1,12 +1,21 @@
 import config from "config";
 import mongoose from "mongoose";
 
-import { Human } from "../../assets/types.js";
+import { EntityTimestamps, Prettify } from "../shared/types.js";
+
+export type HumanBase = {
+  name: string;
+  personality: string;
+  age: number;
+  isACitizen: boolean;
+};
+
+export type HumanDTO = Prettify<EntityTimestamps & HumanBase>;
 
 const mongoDBName = config.get<string>("mongoDatabaseName");
 const humanMongoCollectionName = config.get<string>("humanMongoCollectionName");
 
-const HumanSchema = new mongoose.Schema<Human>(
+const HumanSchema = new mongoose.Schema<HumanBase>(
   {
     name: {
       type: String,
@@ -35,6 +44,6 @@ const HumanSchema = new mongoose.Schema<Human>(
   }
 );
 
-const HumanModel = mongoose.model<Human>(`${mongoDBName}_Human`, HumanSchema);
+const HumanModel = mongoose.model<HumanBase>(`${mongoDBName}_Human`, HumanSchema);
 
 export { HumanModel, humanMongoCollectionName };

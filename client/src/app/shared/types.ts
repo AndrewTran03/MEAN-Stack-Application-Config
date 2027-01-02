@@ -1,4 +1,4 @@
-// Shared Typescript Types/Interfaces/Other Global-Variables Used Throughout the Project:
+// Shared TypeScript Types & Constants Used Throughout the Frontend:
 
 // Reference: https://www.totaltypescript.com/concepts/the-prettify-helper
 export type Prettify<T> = {
@@ -17,22 +17,15 @@ export type Optional<T> = T | null;
 
 export type WithoutId<T> = Omit<T, "id">;
 
-export const HTTP_REQUEST_METHODS = {
-  GET: "GET",
-  POST: "POST",
-  PUT: "PUT",
-  PATCH: "PATCH",
-  DELETE: "DELETE",
-  HEAD: "HEAD",
-  OPTIONS: "OPTIONS",
-  DEFAULT_DOES_NOT_WORK: "DEFAULT_DOES_NOT_WORK"
-} as const;
-
 export const BACKEND_API_ENDPOINTS = {
-  ALIENS: "/api/alien"
+  ALIENS: "/api/alien",
+  HUMANS: "/api/human",
+  USERS: "/api/user",
+  SQL_USERS: "/api/sql-users",
+  AUTH_USERS: "/api/auth/users",
+  REGISTER: "/api/register",
+  LOGIN: "/api/login"
 } as const;
-
-export const backendUrlBase = "http://localhost:3000";
 
 // Example Type
 export type GenericUser = {
@@ -40,26 +33,16 @@ export type GenericUser = {
   fName: string;
 };
 
-// Required with All MongoDB Entries:
-export type MongoDBEntry = {
-  readonly _id: string; // Primary Key (IDentifier)
-  readonly __v: number; // Version Number (Auto-Increments - Avoiding Duplicate Entry-Modification)
-  readonly createdDate: string;
-  readonly updatedDate: string;
+export type EntityWireMetadata = {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 };
 
-type MongoDBCombined<T> = Prettify<MongoDBEntry & T>;
-
-// Required for CRUD Operations with the fetch() API:
-export type JsonRequestConfig = {
-  method: keyof typeof HTTP_REQUEST_METHODS;
-  headers?: Record<string, string>;
-  body?: string;
-};
-
-export type APIErrorResponse = {
-  errorLoc: string;
-  errorMsg: string;
+export type EntityMetadata = {
+  readonly id: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 };
 
 export type AlienBase = {
@@ -69,4 +52,6 @@ export type AlienBase = {
   sub: boolean;
 };
 
-export type Alien = MongoDBCombined<AlienBase>;
+export type AlienWire = Prettify<EntityWireMetadata & AlienBase>;
+
+export type Alien = Prettify<EntityMetadata & AlienBase>;

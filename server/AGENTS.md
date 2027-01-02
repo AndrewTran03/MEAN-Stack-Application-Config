@@ -12,10 +12,10 @@ The backend lives under `server/` as a native ESM TypeScript application (`"type
 - **Routes, Controllers, Services & Data**:
   - `src/routes/` defines thin Express routers with no inline arrow handlers (`index.ts`, `alien.ts`, `human.ts`, `authentication.ts`, `sql-authentication.ts`, `user.ts`, `example.ts`).
   - `src/controllers/` handles Express HTTP request parsing and responses via `createExpressResponse` (`*.controller.ts`).
-  - `src/services/` encapsulates domain and data-access logic (`alien.service.ts`, `human.service.ts`, `authentication.service.ts`, `sql-authentication.service.ts`, `user.service.ts`). `GET/POST /api/user` hits TypeORM `User` (`Users2`); Mongoose auth user listing lives at `GET /api/auth/users`.
+  - `src/services/` encapsulates domain, DTO mapping, and data-access logic (`alien.service.ts`, `human.service.ts`, `authentication.service.ts`, `sql-authentication.service.ts`, `user.service.ts`). `GET/POST/PUT/DELETE /api/user/:id` hits TypeORM `User` (`Users2`); SQLite auth user CRUD lives at `/api/sql-users` (`:id`); Mongoose auth user listing lives at `GET /api/auth/users`.
   - `src/database/` manages TypeORM configuration and lifecycle (`typeorm-data-source.ts` reading `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `typeorm-connection-helper.ts`, `typeorm-types.ts`), MongoDB (`mongodb-connection.ts`), and SQLite (`sqlite-connection.ts` with `WAL`, `busy_timeout`, and `runInSQLTransaction`).
-  - `src/entities/` defines TypeORM entities (`user.entity.ts`, `index.ts` exporting `ENTITIES`); `src/migrations/` houses TypeORM migrations (`index.ts` exporting `MIGRATIONS`); `src/models/` defines Mongoose schemas (`alien.model.ts`, `human.model.ts`, `user-auth.model.ts`).
-- **Shared Utilities**: `src/shared/` provides standardized Express response helpers (`api-response.ts`), structured Pino logging (`logging/index.ts` exporting `LOGGER`, `LogField`, `LoggerService`), and shared TypeScript utility types (`types.ts` with `Prettify`, `Optional`, `isValidUnionTypeValueChecker`).
+  - `src/entities/` defines TypeORM entities (`user.entity.ts`, `index.ts` exporting `ENTITIES`); `src/migrations/` houses TypeORM migrations (`index.ts` exporting `MIGRATIONS`); `src/models/` defines Mongoose schemas and localized domain/DTO types (`alien.model.ts`, `human.model.ts`, `user-auth.model.ts`, `user.model.ts`, `sql-auth.model.ts`).
+- **Shared Utilities**: `src/shared/` provides standardized Express response/error helpers (`api-response.ts`), Zod/ID request validation (`request-validation.ts`), DTO serialization mappers (`dto-mappers.ts`), structured Pino logging (`logging/index.ts` exporting `LOGGER`, `LogField`, `LoggerService`), and shared TypeScript utility types (`types.ts` with `Prettify`, `Optional`, `EntityTimestamps`, `isValidUnionTypeValueChecker`).
 - **Tests**: `tests/` contains Jest ESM tests (`first-jest.test.ts`, `sqlite-transaction.test.ts`) executed via `ts-jest` (`jest.config.js` + `tsconfig.spec.json`).
 
 ## Key Paths
@@ -36,9 +36,8 @@ The backend lives under `server/` as a native ESM TypeScript application (`"type
 | `src/services/`                                              | Domain and data-access services (`*.service.ts`)                                                    |
 | `src/database/`                                              | TypeORM data source/helpers (`typeorm-*.ts`), MongoDB and SQLite connection utilities               |
 | `src/entities/` / `src/migrations/`                          | TypeORM entities (`*.entity.ts`, `ENTITIES`) and database migrations (`MIGRATIONS`)                 |
-| `src/models/`                                                | Mongoose schemas (`*.model.ts`)                                                                     |
-| `src/shared/`                                                | Standardized Express `api-response.ts`, structured Pino `logging/`, and shared `types.ts`           |
-| `assets/types.ts`                                            | Shared server TypeScript domain types                                                               |
+| `src/models/`                                                | Mongoose schemas and localized domain/DTO types (`*.model.ts`)                                    |
+| `src/shared/`                                                | Standardized Express `api-response.ts`, `request-validation.ts`, `dto-mappers.ts`, Pino `logging/`, and `types.ts` |
 | `tests/`                                                     | Jest ESM unit tests (`first-jest.test.ts`, `sqlite-transaction.test.ts`) and runner (`run-jest-tests.sh`) |
 
 ## Coding Conventions
@@ -72,7 +71,7 @@ The backend lives under `server/` as a native ESM TypeScript application (`"type
 
 - Keep route files in `src/routes/` thin and declarative (no inline handler arrow functions); put HTTP handling in `src/controllers/` and data/business logic in `src/services/`.
 - Use the structured Pino logger (`LOGGER` and `LogField` from `src/shared/logging/index.js`) instead of `console.log` / `console.error`.
-- Use `createExpressResponse` and `HTTP_STATUS_CODE` from `src/shared/api-response.js` for consistent `{ response } | { error }` HTTP payloads across controllers.
+- Use `createExpressResponse`, `handleControllerError`, `AppError`, and `HTTP_STATUS_CODE` from `src/shared/api-response.js` (alongside `request-validation.ts` and `dto-mappers.ts`) for consistent `{ response } | { error }` HTTP payloads and `:id` routes across controllers.
 - Wrap `better-sqlite3` queries and mutations in `runInSQLTransaction` from `src/database/sqlite-connection.js` (`SQL_TRANSACTION_MODE.DEFERRED` for reads, default `SQL_TRANSACTION_MODE.IMMEDIATE` for writes and multi-statement batches) instead of manually calling `openSQLDatabase` / `closeSQLDatabase`.
 - Register new TypeORM entities in `src/entities/index.ts` (`ENTITIES`) and migrations in `src/migrations/index.ts` (`MIGRATIONS`).
 - Never manually edit `server/dist/`, `server/node_modules/`, `server/tests/coverage/`, or commit real `.env.*` secrets; document required environment keys in `.env.sample`, `src/env-validation.ts`, `env.d.ts`, and `config/`.

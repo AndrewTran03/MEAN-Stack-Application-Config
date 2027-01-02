@@ -7,6 +7,12 @@ export type Prettify<T> = {
 
 export type Optional<T> = T | null;
 
+export type EntityTimestamps = {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export function isValidUnionTypeValueChecker<T extends readonly unknown[]>(
   allowedValues: T
 ): (value: unknown) => value is T[number] {

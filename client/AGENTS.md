@@ -10,11 +10,11 @@ The frontend is a standalone-component, zoneless Angular 21 application under `c
 
 - `components/`: Routed feature views, modal dialogs, and UI components (`header/`, `footer/`, `card/`, `error-modal/`).
 - `shared/`: Cross-cutting client infrastructure organized by role:
-  - `services/`: Centralized HTTP transport (`api.service.ts` exporting `HTTPService`), modal display (`display.service.ts`), and feature services (`alien.service.ts`, `data.service.ts`).
-  - `models/`: Shared domain models and Zod schemas (`data.model.ts`, `alien.schema.ts`).
+  - `services/`: Centralized HTTP transport (`api.service.ts` exporting `HTTPService`), modal display (`display.service.ts`), and feature services (`alien.service.ts`).
+  - `models/`: Shared Zod schemas (`alien.schema.ts`).
   - `logging/`: Structured browser Pino logger (`LoggerService`, `LogField`, `provideLoggingInitializer`, `pino.factory.ts`).
   - `utils/`: Shared configuration and dialog helpers (`server.ts`, `dialog-properties.types.ts`).
-  - `types.ts`, `api.error.ts`, `frontend.parser.ts`: Shared utility types (`Prettify<T>`, `Optional<T>`, `ApiSuccessResponse<T>`, `ApiResponse<T>`) and client helpers.
+  - `types.ts`: Shared utility types (`Prettify<T>`, `Optional<T>`, `ApiSuccessResponse<T>`, `ApiResponse<T>`) and entity DTO types (`Alien`, `AlienWire`, `AlienBase`).
 - Top-level `app.*` files configure lazy routing (`app.routes.ts`), application providers (`app.config.ts`), root shell layout (`app.component.*`), and Vitest specs (`app.component.spec.ts`).
 
 ## Key Paths
@@ -35,7 +35,7 @@ The frontend is a standalone-component, zoneless Angular 21 application under `c
 | `src/app/components/`                        | Feature and reusable UI components (`header/`, `footer/`, `card/`, `error-modal/`)                             |
 | `src/app/shared/services/api.service.ts`     | Centralized `HTTPService` wrapping `HttpClient` with response normalization, logging, and error modals         |
 | `src/app/shared/services/display.service.ts` | Angular Material dialog helper (`showErrorModal`)                                                              |
-| `src/app/shared/models/`                     | Shared domain models and Zod schemas (`data.model.ts`, `alien.schema.ts`)                                      |
+| `src/app/shared/models/`                     | Shared Zod schemas (`alien.schema.ts`)                                                                         |
 | `src/app/shared/logging/`                    | Structured Pino browser logging (`LoggerService`, `LogField`, `provideLoggingInitializer`)                     |
 
 ## Coding Conventions

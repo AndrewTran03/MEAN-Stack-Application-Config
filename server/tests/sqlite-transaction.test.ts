@@ -67,7 +67,7 @@ describe("SQLite transactions", () => {
     ).toThrow("Simulated failure");
 
     const rows = service.getUsers();
-    expect(rows).toEqual([{ id: 1, username: "alice", password: "pw1", userLevel: "admin" }]);
+    expect(rows).toEqual([{ id: 1, username: "alice", userLevel: "admin" }]);
   });
 
   it("supports deferred, immediate, and exclusive modes with a file-backed DB", () => {
@@ -90,35 +90,54 @@ describe("SQLite transactions", () => {
       );
 
       const fileService = new SQLAuthenticationService({ dbPath });
-      expect(fileService.insertUser({ username: "carol", password: "pw3", userLevel: "user" })).toBe(true);
-      expect(fileService.getUsers()).toEqual([{ id: 1, username: "carol", password: "pw3", userLevel: "user" }]);
+      expect(fileService.insertUser({ username: "carol", password: "pw3", userLevel: "user" })).toEqual({
+        id: 1,
+        username: "carol",
+        userLevel: "user"
+      });
+      expect(fileService.getUsers()).toEqual([{ id: 1, username: "carol", userLevel: "user" }]);
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
   });
 
   it("performs CRUD and rolls back batch insertUsers on constraint failure", () => {
-    expect(service.insertUser({ username: "u1", password: "p1", userLevel: "user" })).toBe(true);
-    expect(service.updateUser(1, { username: "u1-updated", password: "p1-new", userLevel: "admin" })).toBe(true);
-    expect(service.getUsers()).toEqual([{ id: 1, username: "u1-updated", password: "p1-new", userLevel: "admin" }]);
+    expect(service.insertUser({ username: "u1", password: "p1", userLevel: "user" })).toEqual({
+      id: 1,
+      username: "u1",
+      userLevel: "user"
+    });
+    expect(service.updateUser(1, { username: "u1-updated", password: "p1-new", userLevel: "admin" })).toEqual({
+      id: 1,
+      username: "u1-updated",
+      userLevel: "admin"
+    });
+    expect(service.getUserById(1)).toEqual({ id: 1, username: "u1-updated", userLevel: "admin" });
+    expect(service.getUserById(999)).toBeNull();
+    expect(service.updateUser(999, { username: "missing", password: "pw", userLevel: "user" })).toBeNull();
 
     // Second item duplicates username "u2", so the entire batch must roll back.
-    const isBatchInserted = service.insertUsers([
-      { username: "u2", password: "p2", userLevel: "user" },
-      { username: "u2", password: "p2-dup", userLevel: "user" }
-    ]);
-    expect(isBatchInserted).toBe(false);
+    expect(() =>
+      service.insertUsers([
+        { username: "u2", password: "p2", userLevel: "user" },
+        { username: "u2", password: "p2-dup", userLevel: "user" }
+      ])
+    ).toThrow();
     expect(service.getUsers()).toHaveLength(1);
 
     // Valid batch insert succeeds atomically.
-    const isValidBatchInserted = service.insertUsers([
+    const insertedBatch = service.insertUsers([
       { username: "u2", password: "p2", userLevel: "user" },
       { username: "u3", password: "p3", userLevel: "moderator" }
     ]);
-    expect(isValidBatchInserted).toBe(true);
+    expect(insertedBatch).toEqual([
+      { id: 2, username: "u2", userLevel: "user" },
+      { id: 3, username: "u3", userLevel: "moderator" }
+    ]);
     expect(service.getUsers()).toHaveLength(3);
 
     expect(service.deleteUser(1)).toBe(true);
+    expect(service.deleteUser(999)).toBe(false);
     expect(service.getUsers()).toHaveLength(2);
   });
 });
